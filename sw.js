@@ -1,9 +1,9 @@
 /* Service worker: permite instalar la app y abrirla sin conexión.
    Estrategia "primero red": si hay internet se cargan siempre los últimos cambios. */
-const CACHE = 'ipasen-replica-v1';
+const CACHE = 'ipasen-replica-v2';
 const ASSETS = [
   './', './index.html', './css/styles.css', './js/icons.js', './js/data.js', './js/app.js',
-  './manifest.webmanifest', './img/foto.jpg', './img/logo.svg', './icons/icon-192.png', './icons/icon-512.png',
+  './manifest.webmanifest', './img/foto.jpg', './img/logo.svg', './img/logo.png', './icons/icon-192.png', './icons/icon-512.png',
   './fonts/source-sans-3-latin-400-normal.woff2', './fonts/source-sans-3-latin-600-normal.woff2', './fonts/source-sans-3-latin-700-normal.woff2'
 ];
 

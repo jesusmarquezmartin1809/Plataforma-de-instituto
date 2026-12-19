@@ -5,7 +5,7 @@
    los datos guardados de la versión anterior.
    ========================================================================= */
 
-const DATA_VERSION = 12;
+const DATA_VERSION = 13;
 
 const DEMO = {
   usuario: {
@@ -83,19 +83,20 @@ const DEMO = {
 
   /* tramo = posición en "tramos" (0 = 1ª hora). La materia sale del horario. */
   faltas: [
-    { id: 'f1',  fecha: '2026-12-14', tramo: 0, tipo: 'Injustificada' },
-    { id: 'f2',  fecha: '2026-12-14', tramo: 1, tipo: 'Injustificada' },
-    { id: 'f3',  fecha: '2026-12-11', tramo: 0, tipo: 'Injustificada' },
-    { id: 'f4',  fecha: '2026-12-11', tramo: 1, tipo: 'Injustificada' },
-    { id: 'f5',  fecha: '2026-12-02', tramo: 3, tipo: 'Injustificada' },
-    { id: 'f6',  fecha: '2026-12-02', tramo: 4, tipo: 'Injustificada' },
-    { id: 'f7',  fecha: '2026-12-02', tramo: 5, tipo: 'Injustificada' },
-    { id: 'f8',  fecha: '2026-11-30', tramo: 0, tipo: 'Injustificada' },
-    { id: 'f9',  fecha: '2026-11-30', tramo: 1, tipo: 'Injustificada' },
-    { id: 'f10', fecha: '2026-11-30', tramo: 2, tipo: 'Injustificada' },
-    { id: 'f11', fecha: '2026-11-24', tramo: 4, tipo: 'Injustificada' },
-    { id: 'f12', fecha: '2026-11-24', tramo: 5, tipo: 'Injustificada' },
-    { id: 'f13', fecha: '2026-11-19', tramo: 0, tipo: 'Retraso' },
+    /* accion: true -> sale en "Tienes X acciones pendientes" de Inicio (como en la app real) */
+    { id: 'f1',  fecha: '2026-12-16', tramo: 0, tipo: 'Injustificada', accion: true },
+    { id: 'f2',  fecha: '2026-12-11', tramo: 3, tipo: 'Injustificada', accion: true },
+    { id: 'f3',  fecha: '2026-12-11', tramo: 4, tipo: 'Injustificada', accion: true },
+    { id: 'f4',  fecha: '2026-12-11', tramo: 5, tipo: 'Injustificada', accion: true },
+    { id: 'f5',  fecha: '2026-12-10', tramo: 4, tipo: 'Injustificada', accion: true },
+    { id: 'f6',  fecha: '2026-12-10', tramo: 5, tipo: 'Injustificada', accion: true },
+    { id: 'f7',  fecha: '2026-12-02', tramo: 3, tipo: 'Injustificada' },
+    { id: 'f8',  fecha: '2026-12-02', tramo: 4, tipo: 'Injustificada' },
+    { id: 'f9',  fecha: '2026-12-02', tramo: 5, tipo: 'Injustificada' },
+    { id: 'f10', fecha: '2026-11-30', tramo: 0, tipo: 'Injustificada' },
+    { id: 'f11', fecha: '2026-11-30', tramo: 1, tipo: 'Injustificada' },
+    { id: 'f12', fecha: '2026-11-24', tramo: 4, tipo: 'Injustificada' },
+    { id: 'f13', fecha: '2026-11-24', tramo: 5, tipo: 'Injustificada' },
     { id: 'f14', fecha: '2026-10-21', tramo: 0, tipo: 'Justificada', motivo: 'Enfermedad' },
     { id: 'f15', fecha: '2026-10-21', tramo: 1, tipo: 'Justificada', motivo: 'Enfermedad' },
     { id: 'f16', fecha: '2026-10-21', tramo: 2, tipo: 'Justificada', motivo: 'Enfermedad' }
@@ -166,11 +167,11 @@ const DEMO = {
 
   mensajes: [
     /* --- los cuatro primeros son los de la captura --- */
-    { id: 'm1', carpeta: 'recibidos', leido: false, fecha: '2026-12-13T17:20',
-      de: 'Martínez-Echevarría Romero, Francisco', cargo: '',
+    { id: 'm1', carpeta: 'recibidos', leido: false, fecha: '2026-12-13T18:57',
+      de: 'Martínez-Echevarría Romero, Francisco', cargo: 'Dirección',
       asunto: 'Reparación en el depósito de gasóleo',
       cuerpo: 'Buenas tardes durante los próximos días se realizarán trabajos de reparación en el depósito de gasóleo del centro. Es posible que la calefacción no funcione con normalidad en algunas aulas.\n\nDisculpad las molestias.' },
-    { id: 'm2', carpeta: 'recibidos', leido: false, fecha: '2026-12-03T12:05',
+    { id: 'm2', carpeta: 'recibidos', leido: false, fecha: '2026-12-03T10:54',
       de: 'González Gómez, María Pilar', cargo: 'Dirección', noResponder: true,
       asunto: 'Puente de la Constitución y la Inmaculada',
       cuerpo: 'Estimados miembros de la comunidad educativa:\n\nOs recordamos que los días 7 y 8 de diciembre no son lectivos. Las clases se reanudan el miércoles 9 de diciembre.\n\nUn saludo,\nLa Dirección' },
@@ -178,7 +179,7 @@ const DEMO = {
       de: 'Jiménez Masegosa, Juan Carlos', cargo: 'Profesorado',
       asunto: 'Notas del primer trimestre',
       cuerpo: 'Hola a todos,\n\nya tenéis publicadas en el aula virtual las notas de las prácticas del primer trimestre. Si tenéis cualquier duda, la vemos en clase.\n\nUn saludo.' },
-    { id: 'm4', carpeta: 'recibidos', leido: false, fecha: '2026-11-27T10:15',
+    { id: 'm4', carpeta: 'recibidos', leido: false, fecha: '2026-11-27T12:39',
       de: 'Jiménez Masegosa, Juan Carlos', cargo: 'Profesorado',
       asunto: 'Ultima llamada entrega de tareas',
       cuerpo: 'Hola a todos,\n\nos recuerdo que el plazo para entregar las tareas pendientes termina este domingo a las 23:59. No se admitirán entregas fuera de plazo.\n\nUn saludo.' },
@@ -204,6 +205,17 @@ const DEMO = {
       para: 'Vega Soto, Miguel Ángel', cargo: 'Profesorado',
       asunto: 'Duda práctica guía de estilos',
       cuerpo: 'Buenas tardes,\n\n¿la guía de estilos hay que entregarla en PDF o vale con un enlace a Figma?\n\nGracias.' }
+  ],
+
+  /* Número que sale en "Tienes X mensajes pendientes" (en la app real de Jesús son 40).
+     Pon null para que cuente solo los mensajes sin leer de esta lista. */
+  contadorMensajes: 40,
+
+  /* Tablón de novedades (Inicio). Las imágenes son provisionales:
+     sustituid los archivos de img/novedades/ por los carteles reales si queréis. */
+  novedades: [
+    { id: 'nv1', fecha: '2026-11-10', titulo: 'Recreos inclusivos', centro: 'I.E.S. Francisco Ayala', imagen: 'img/novedades/novedad1.jpg' },
+    { id: 'nv2', fecha: '2026-11-09', titulo: 'Jornadas esquí en Sierra Nevada', centro: 'I.E.S. Francisco Ayala', imagen: 'img/novedades/novedad2.jpg' }
   ],
 
   /* Notificaciones (icono de la campana) */

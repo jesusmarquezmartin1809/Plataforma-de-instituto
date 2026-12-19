@@ -57,9 +57,8 @@
   function nMsgs() { return S.mensajes.filter(function (m) { return m.carpeta === 'recibidos' && !m.leido; }).length; }
   function faltasPendientes() { return S.faltas.filter(function (f) { return f.tipo !== 'Justificada' && !f.justif; }); }
   function accionesPendientes() {
-    var a = S.autorizaciones.filter(function (x) { return x.estado === 'Pendiente'; }).map(function (x) { return { t: x.titulo, s: 'Autorización pendiente', href: '#/autorizaciones' }; });
-    var f = S.firmas.filter(function (x) { return x.estado === 'Pendiente'; }).map(function (x) { return { t: x.titulo, s: 'Documento pendiente de firma', href: '#/firmas' }; });
-    return a.concat(f);
+    return S.faltas.filter(function (f) { return f.accion && !f.justif && f.tipo !== 'Justificada'; })
+      .sort(function (a, b) { return a.fecha < b.fecha ? 1 : (a.fecha > b.fecha ? -1 : a.tramo - b.tramo); });
   }
   function nAvisos() { return S.avisos.filter(function (a) { return !a.leido; }).length; }
 
@@ -116,17 +115,39 @@
   var V = {};
 
   /* ------------------------------------------------------------ Inicio */
+  function fDiaMes(s) { var d = pd(s); return d.getDate() + ' de ' + MESES[d.getMonth()]; }
+  function fNum(s) { return fDate(s) + '<br>' + fTime(s); }
+  function fTablon(s) { var d = pd(s); return DIAS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()]; }
+
   V.inicio = function () {
-    var n = nMsgs(), acc = accionesPendientes();
-    var unread = S.mensajes.filter(function (m) { return m.carpeta === 'recibidos' && !m.leido; });
+    var unread = S.mensajes.filter(function (m) { return m.carpeta === 'recibidos' && !m.leido; }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; });
+    var nm = S.contadorMensajes != null ? Math.max(S.contadorMensajes - (DEMO.mensajes.filter(function (m) { return m.carpeta === 'recibidos' && !m.leido; }).length - unread.length), unread.length) : unread.length;
+    var acc = accionesPendientes();
+    var corto = S.usuario.nombre + ' (' + S.matricula.unidad + ')';
+    var msgCards = unread.slice(0, 3).map(function (m) {
+      return '<a class="ncard" href="#/mensaje/' + m.id + '"><div class="nc-top"><b class="nc-who">' + esc(m.de + (m.cargo ? ' (' + m.cargo + ')' : '')) + '</b><b class="nc-ver">Ver detalle</b></div>' +
+        '<div class="nc-mid"><span class="nc-subj">' + esc(m.asunto) + '</span><span class="nc-date">' + fNum(m.fecha) + '</span></div>' +
+        '<span class="nc-chip">' + esc(corto) + '</span></a>';
+    }).join('') + (unread.length ? '<a class="nc-all" href="#/mensajes">Ver todos los mensajes</a>' : '');
+    var accCards = acc.map(function (f) {
+      return '<a class="ncard" href="#/faltas"><div class="nc-top"><b>Falta de asistencia</b><b class="nc-ver">Ver detalle</b></div>' +
+        '<div class="nc-row">' + icon('gorro') + '<span>' + esc(mat(materiaFalta(f)).nombre) + '</span></div>' +
+        '<div class="nc-row">' + icon('cal') + '<span>' + fDiaMes(f.fecha) + '</span></div>' +
+        '<span class="nc-chip">(' + esc(S.matricula.unidad) + ')</span></a>';
+    }).join('');
+    var tablon = '', lastD = '';
+    (S.novedades || []).slice().sort(function (a, b) { return a.fecha < b.fecha ? 1 : -1; }).forEach(function (n) {
+      if (n.fecha !== lastD) { lastD = n.fecha; tablon += '<div class="tb-date">' + fTablon(n.fecha) + '</div>'; }
+      tablon += '<button class="tb-card" data-action="novedad" data-id="' + n.id + '"><img src="' + esc(n.imagen) + '" alt=""><span class="tb-info"><b>' + esc(n.titulo) + '</b><span class="tb-chip">' + esc(n.centro) + '</span></span></button>';
+    });
     return '<div class="screen">' +
-      '<header class="home-head"><h1>' + saludo() + ', ' + esc(S.usuario.nombre) + '</h1><div class="handle"></div></header>' +
+      '<header class="home-head sticky"><h1>' + saludo() + ', ' + esc(S.usuario.nombre) + '</h1><div class="handle"></div></header>' +
       '<h2 class="sec-title">Notificaciones</h2>' +
       '<div class="notif">' +
-        '<button class="notif-row" data-action="toggle" data-target="nl-m" aria-expanded="false"><span style="color:#b9c16a">' + icon('chat') + '</span><span class="txt">' + (n ? 'Tienes <span class="num">' + n + '</span> mensajes pendientes' : 'No tienes mensajes pendientes') + '</span>' + icon('chevD', 'chev') + '</button>' +
-        '<div class="notif-list" id="nl-m">' + (unread.map(function (m) { return '<a href="#/mensaje/' + m.id + '"><b>' + esc(m.asunto) + '</b>' + esc(m.de) + '</a>'; }).join('') || '<a>Sin mensajes pendientes</a>') + '</div>' +
+        '<button class="notif-row" data-action="toggle" data-target="nl-m" aria-expanded="false"><span style="color:#b9c16a">' + icon('chat') + '</span><span class="txt">' + (nm ? 'Tienes <span class="num">' + nm + '</span> mensajes pendientes' : 'No tienes mensajes pendientes') + '</span>' + icon('chevD', 'chev') + '</button>' +
+        '<div class="notif-list" id="nl-m">' + msgCards + '</div>' +
         '<button class="notif-row" data-action="toggle" data-target="nl-a" aria-expanded="false"><span style="color:#d9a48f">' + icon('clipboard') + '</span><span class="txt">' + (acc.length ? 'Tienes <span class="num">' + acc.length + '</span> acciones pendientes' : 'No tienes acciones pendientes') + '</span>' + icon('chevD', 'chev') + '</button>' +
-        '<div class="notif-list" id="nl-a">' + (acc.map(function (a) { return '<a href="' + a.href + '"><b>' + esc(a.t) + '</b>' + esc(a.s) + '</a>'; }).join('') || '<a>Sin acciones pendientes</a>') + '</div>' +
+        '<div class="notif-list" id="nl-a">' + accCards + '</div>' +
       '</div>' +
       '<h2 class="sec-title">Matrículas</h2>' +
       '<a class="matricula" href="#/alumnado"><div class="top"><img src="' + esc(S.usuario.foto) + '" alt=""><div class="info"><div class="t1">' + esc(S.matricula.curso) + '</div><div class="t2">' + esc(S.centro.nombre) + '</div></div></div>' +
@@ -134,9 +155,7 @@
       '<h2 class="sec-title">Centros</h2>' +
       '<div class="centro"><a class="centro-top" href="#/centro"><span class="centro-ico">' + icon('school') + '</span><span class="centro-name">' + esc(S.centro.nombre) + '<span class="centro-tag"></span></span>' + icon('chevR') + '</a>' +
         '<div class="btn-pair"><button class="btn-out" data-action="llamar">' + icon('phone') + 'Llamar</button><a class="btn-out" href="#/nuevo?para=centro">' + icon('mail') + 'Contactar</a></div></div>' +
-      '<h2 class="sec-title">Cuenta</h2>' +
-      '<div class="notif"><button class="notif-row" data-action="logout">' + icon('logout') + '<span class="txt">Cerrar sesión</span></button>' +
-        '<button class="notif-row" data-action="reset">' + icon('info') + '<span class="txt">Restablecer datos de la demo</span></button></div>' +
+      (tablon ? '<h2 class="sec-title">Tablón de novedades</h2><div class="tablon">' + tablon + '</div>' : '') +
       '</div>';
   };
 
@@ -162,8 +181,8 @@
         menuItem('calificaciones', 'califs', 'Calificaciones') +
         menuItem('observaciones', 'lupa', 'Observaciones') +
         menuItem('conductas', 'conductas', 'Conductas contrarias') +
-        menuItem('autorizaciones', 'firma', 'Autorizaciones', autp ? '<span class="red-pill">' + autp + ' pendientes</span>' : '') +
-        menuItem('firmas', 'bandeja', 'Bandeja de Firmas', firp ? '<span class="red-pill">' + firp + ' documentos por firmar</span>' : '') +
+        menuItem('autorizaciones', 'firma', 'Autorizaciones') +
+        menuItem('firmas', 'bandeja', 'Bandeja de Firmas') +
         menuItem('recogida', 'recogida', 'Autorizaciones de recogida') +
       '</div></div>';
   };
@@ -694,6 +713,11 @@
   A['reset-ok'] = function () { S = fresh(); save(); render(); toast('Datos restablecidos'); };
   A.llamar = function () {
     openSheet('Llamar al centro', '<div class="kv"><span>' + esc(S.centro.nombre) + '</span><span>' + esc(S.centro.telefono) + '</span></div><div class="note">' + icon('info') + '<span>Es una demo: el teléfono es de ejemplo y no se realiza ninguna llamada.</span></div><div class="btns"><button class="btn" data-action="close-sheet">Aceptar</button></div>');
+  };
+  A.novedad = function (el) {
+    var n = (S.novedades || []).filter(function (x) { return x.id === el.getAttribute('data-id'); })[0]; if (!n) return;
+    openSheet(n.titulo, '<img src="' + esc(n.imagen) + '" alt="" style="width:100%;border-radius:8px;display:block">' +
+      '<div class="kv"><span>Publicado</span><span>' + fDate(n.fecha) + '</span></div><div class="kv"><span>Centro</span><span>' + esc(n.centro) + '</span></div>');
   };
   A.copiar = function (el) {
     var v = el.getAttribute('data-v');
