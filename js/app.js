@@ -96,7 +96,7 @@
   }
   function nav(active) {
     var items = [
-      ['inicio', '<img class="logo" src="img/logo.svg" alt="">', 'Inicio'],
+      ['inicio', LOGO.replace('<img ', '<img class="logo" '), 'Inicio'],
       ['alumnado', icon('people'), 'Alumnado'],
       ['agenda', icon('agenda'), 'Agenda'],
       ['mensajes', icon('chat'), 'Mensajes']
@@ -108,6 +108,7 @@
   function menuItem(href, ic, label, extra) {
     return '<a class="menu-item" href="#/' + href + '"><div class="r"><span class="circ">' + icon(ic) + '</span><span class="lbl">' + esc(label) + '</span>' + icon('chevR', 'chev') + '</div>' + (extra || '') + '</a>';
   }
+  var LOGO = '<img src="img/logo.png" onerror="this.onerror=null;this.src=\'img/logo.svg\'" alt="">';
   function empty(ic, txt) { return '<div class="empty">' + icon(ic) + esc(txt) + '</div>'; }
   function gradeClass(n) { return n == null ? 'g-none' : (n >= 5 ? 'g-ok' : 'g-ko'); }
 
@@ -145,9 +146,8 @@
     var autp = S.autorizaciones.filter(function (a) { return a.estado === 'Pendiente'; }).length;
     var firp = S.firmas.filter(function (a) { return a.estado === 'Pendiente'; }).length;
     return '<div class="screen">' +
-      '<div class="student-mini" id="mini"><img src="' + esc(S.usuario.foto) + '" alt=""></div>' +
       '<h1 class="page-title">Estás viendo a...</h1>' +
-      '<div class="student-card" id="scard"><img src="' + esc(S.usuario.foto) + '" alt=""><div class="lines">' + esc(S.matricula.unidad) + '<br>' + esc(S.centro.nombre) + '</div></div>' +
+      '<div class="scard-wrap" id="swrap"><div class="student-card" id="scard"><img src="' + esc(S.usuario.foto) + '" alt=""><div class="lines">' + esc(S.matricula.unidad) + '<br>' + esc(S.centro.nombre) + '</div></div></div>' +
       '<div class="quick">' +
         '<a href="#/nuevo">' + icon('chatPlus') + 'Nuevo<br>mensaje</a>' +
         '<a href="#/comunicar-falta">' + icon('calX') + 'Comunicar<br>falta</a>' +
@@ -169,44 +169,57 @@
   };
 
   /* ----------------------------------------------------------- Horario */
+  /* Pestañas + carrusel deslizable (Horario y Calificaciones) */
+  function pagerHTML(id, labels, active, pages, rounded) {
+    var tabs = '<div class="tabs2' + (rounded ? ' rounded' : '') + '" id="' + id + '-tabs"><span class="tab-ind"></span>' + labels.map(function (l, i) {
+      return '<button class="tab2' + (i === active ? ' on' : '') + '" data-action="tab" data-pager="' + id + '" data-i="' + i + '">' + esc(l) + '</button>';
+    }).join('') + '</div>';
+    return {
+      tabs: rounded ? '<div class="tabs-wrap">' + tabs + '</div>' : tabs,
+      pager: '<div class="pager" id="' + id + '" data-active="' + active + '">' + pages.map(function (p) { return '<section class="page">' + p + '</section>'; }).join('') + '</div>'
+    };
+  }
+
   V.horario = function (r) {
     var today = dayKey(hoy());
     var dia = DKEYS.indexOf(r.q.dia) >= 0 ? r.q.dia : (today || 'L');
-    var tabs = '<div class="day-bar" id="daybar">' + DKEYS.map(function (k) {
-      return '<a class="dpill' + (k === dia ? ' active' : '') + '" href="#/horario?dia=' + k + '" data-replace="1">' + DNOMBRE[k] + '</a>';
-    }).join('') + '</div>';
-    var list = (S.horario[dia] || []).map(function (code, i) {
-      var t = S.tramos[i];
-      if (!code) return '';
-      var m = mat(code);
-      return '<button class="hitem" data-action="materia" data-m="' + code + '" data-i="' + i + '" data-dia="' + dia + '">' +
-        '<span class="hbox" style="background:' + m.color + ';color:' + textColor(m) + '"><b>' + t.ini + '</b><b>' + t.fin + '</b></span>' +
-        '<span class="hcard"><span class="ht">' + esc(m.nombre) + '</span><span class="hp">' + esc(m.profe) + '</span></span></button>';
-    }).join('');
-    return '<div class="screen">' + topbar('Horario', { below: tabs }) + '<div class="hlist">' + (list || empty('horario', 'No hay clases este día')) + '</div></div>';
+    var pages = DKEYS.map(function (k) {
+      var list = (S.horario[k] || []).map(function (code, i) {
+        if (!code) return '';
+        var t = S.tramos[i], m = mat(code);
+        return '<button class="hitem" data-action="materia" data-m="' + code + '" data-i="' + i + '" data-dia="' + k + '">' +
+          '<span class="hbox" style="background:' + m.color + ';color:' + textColor(m) + '"><b>' + t.ini + '</b><b>' + t.fin + '</b></span>' +
+          '<span class="hcard"><span class="ht">' + esc(m.nombre) + '</span><span class="hp">' + esc(m.profe) + '</span></span></button>';
+      }).join('');
+      return '<div class="hlist">' + (list || empty('horario', 'No hay clases este día')) + '</div>';
+    });
+    var pg = pagerHTML('hpager', DKEYS.map(function (k) { return DNOMBRE[k]; }), DKEYS.indexOf(dia), pages, false);
+    return '<div class="screen">' + topbar('Horario', { below: pg.tabs }) + pg.pager + '</div>';
   };
 
   /* ----------------------------------------------------- Calificaciones */
+  var NODATA_SVG = '<svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="78" r="62" fill="#e4dcef"/>' +
+    '<g transform="rotate(-6 80 70)"><rect x="46" y="26" width="66" height="84" rx="6" fill="#fff"/><rect x="56" y="40" width="44" height="5" rx="2.5" fill="#d9d9de"/><rect x="56" y="52" width="38" height="5" rx="2.5" fill="#d9d9de"/><rect x="56" y="64" width="44" height="5" rx="2.5" fill="#d9d9de"/><rect x="56" y="76" width="30" height="5" rx="2.5" fill="#d9d9de"/></g>' +
+    '<g fill="#8a5fb3"><circle cx="60" cy="112" r="17"/><circle cx="60" cy="112" r="6" fill="#fff"/>' +
+    '<path d="M57 90h6l1 6h-8zM57 134h6l1-6h-8zM38 109v6l6 1v-8zM82 109v6l-6 1v-8zM43 96l4-4 5 4-5 5zM77 128l-4 4-5-4 5-5zM43 128l4 4 5-4-5-5zM77 96l-4-4-5 4 5 5z"/>' +
+    '<circle cx="98" cy="104" r="11"/><circle cx="98" cy="104" r="4" fill="#fff"/><path d="M96 89h4l1 4h-6zM96 119h4l1-4h-6zM83 102v4l4 1v-6zM113 102v4l-4 1v-6z"/></g></svg>';
+  function noData() { return '<div class="nodata">' + NODATA_SVG + 'No hay datos para mostrar</div>'; }
+
   V.calificaciones = function (r) {
     var evs = Object.keys(S.calificaciones);
-    var def = '1ª Evaluación';
-    for (var i = evs.length - 1; i >= 0; i--) { if (S.calificaciones[evs[i]]) { def = evs[i]; break; } }
+    var def = S.evaluacionActual && evs.indexOf(S.evaluacionActual) >= 0 ? S.evaluacionActual : evs[0];
     var ev = evs.indexOf(r.q.ev) >= 0 ? r.q.ev : def;
-    var tabs = '<div class="ev-wrap"><div class="ev-bar" id="evbar">' + evs.map(function (e) {
-      return '<a class="dpill' + (e === ev ? ' active' : '') + '" href="#/calificaciones' + qs({ ev: e }) + '" data-replace="1">' + esc(e) + '</a>';
-    }).join('') + '</div></div>';
-    var notas = S.calificaciones[ev];
-    var body;
-    if (!notas) {
-      body = empty('califs', 'No hay calificaciones publicadas para esta evaluación');
-    } else {
-      body = '<div class="clist">' + (S.ordenModulos || Object.keys(notas)).filter(function (c) { return c in notas; }).map(function (c) {
+    var pages = evs.map(function (e) {
+      var notas = S.calificaciones[e];
+      if (!notas) return noData();
+      return '<div class="clist">' + (S.ordenModulos || Object.keys(notas)).filter(function (c) { return c in notas; }).map(function (c) {
         var m = mat(c), n = notas[c];
-        return '<button class="citem" data-action="nota" data-m="' + c + '" data-ev="' + esc(ev) + '" style="--mc:' + m.color + '">' +
+        return '<button class="citem" data-action="nota" data-m="' + c + '" data-ev="' + esc(e) + '" style="--mc:' + m.color + '">' +
           '<span class="cname">' + esc(m.nombre) + '</span><span class="cgrade ' + (n == null ? 'none' : (n < 5 ? 'ko' : '')) + '">' + (n == null ? '-' : String(n).replace('.', ',')) + '</span></button>';
       }).join('') + '</div>';
-    }
-    return '<div class="screen">' + topbar('Calificaciones', { below: tabs }) + body + '</div>';
+    });
+    var pg = pagerHTML('cpager', evs, evs.indexOf(ev), pages, true);
+    return '<div class="screen">' + topbar('Calificaciones', { below: pg.tabs }) + pg.pager + '</div>';
   };
 
   /* ----------------------------------------------------------- Faltas */
@@ -482,19 +495,20 @@
   };
 
   /* ------------------------------------------------------ Acceso (PIN) */
-  var pinBuf = '';
+  var pinBuf = '', pinShowLast = false, pinTimer = null, pinBusy = false;
   function viewPin() {
-    var dots = ''; for (var i = 0; i < 4; i++) dots += '<i class="' + (i < pinBuf.length ? 'on' : '') + '"></i>';
+    var dots = ''; for (var i = 0; i < 4; i++) dots += '<i></i>';
     var keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].map(function (k) {
       if (!k) return '<span></span>';
       if (k === 'del') return '<button data-action="pin" data-k="del" aria-label="Borrar">' + BACKSPACE_SVG + '</button>';
       return '<button data-action="pin" data-k="' + k + '">' + k + '</button>';
     }).join('');
     return '<div class="login">' +
-      '<div class="login-head"><img src="img/logo.svg" alt=""><h1>' + saludo() + ', ' + esc(S.usuario.nombre) + '</h1></div>' +
+      '<div class="login-head">' + LOGO + '<h1>' + saludo() + ', ' + esc(S.usuario.nombre) + '</h1></div>' +
       '<a class="switch-user" href="#/acceso">' + icon('user') + 'Cambiar de usuario</a>' +
       '<p class="pin-prompt">Introduce tu código PIN para poder acceder</p>' +
-      '<div class="pin-dots" id="pindots">' + dots + '</div><p class="pin-error" id="pinerr"></p>' +
+      '<div class="pin-dots" id="pindots">' + dots + '</div>' +
+      '<div class="pin-spacer"></div>' +
       '<hr class="pin-sep"><div class="keypad">' + keys + '</div>' +
       '<button class="finger" data-action="huella">' + icon('fingerprint') + 'Acceder con huella</button></div>';
   }
@@ -508,24 +522,32 @@
         '<p class="demo-hint"><a class="link" href="#/pin" data-replace="1">Volver al acceso con PIN</a></p>' +
       '</form></div>';
   }
+  /* Igual que la app real: el número se ve un momento y luego pasa a "*" */
   function updatePinDots() {
     var el = $('#pindots'); if (!el) return;
-    Array.prototype.forEach.call(el.children, function (d, i) { d.className = i < pinBuf.length ? 'on' : ''; });
+    Array.prototype.forEach.call(el.children, function (d, i) {
+      var on = i < pinBuf.length;
+      d.className = on ? 'on' : '';
+      d.innerHTML = !on ? '' : (i === pinBuf.length - 1 && pinShowLast ? esc(pinBuf[i]) : '<span class="ast">*</span>');
+    });
   }
   function pinKey(k) {
-    if (k === 'del') { pinBuf = pinBuf.slice(0, -1); updatePinDots(); return; }
+    if (pinBusy) return;
+    clearTimeout(pinTimer);
+    if (k === 'del') { pinBuf = pinBuf.slice(0, -1); pinShowLast = false; updatePinDots(); return; }
     if (pinBuf.length >= 4) return;
-    pinBuf += k; updatePinDots();
+    pinBuf += k; pinShowLast = true; updatePinDots();
+    pinTimer = setTimeout(function () { pinShowLast = false; updatePinDots(); }, 350);
     if (pinBuf.length === 4) {
+      pinBusy = true;
       setTimeout(function () {
-        if (pinBuf === String(S.usuario.pin)) { pinBuf = ''; unlock(); }
-        else {
-          var el = $('#pindots'), err = $('#pinerr');
-          if (el) el.classList.add('shake');
-          if (err) err.textContent = 'PIN incorrecto';
-          setTimeout(function () { pinBuf = ''; if (el) { el.classList.remove('shake'); } updatePinDots(); }, 450);
-        }
-      }, 120);
+        pinShowLast = false; updatePinDots();
+        setTimeout(function () {
+          pinBusy = false;
+          if (pinBuf === String(S.usuario.pin)) { pinBuf = ''; unlock(); }
+          else { pinBuf = ''; updatePinDots(); }
+        }, 250);
+      }, 350);
     }
   }
   function unlock() {
@@ -558,10 +580,43 @@
     afterRender(r);
   }
   function afterRender(r) {
-    var bar = $('#daybar') || $('#evbar');
-    if (bar) { var a = bar.querySelector('.active'); if (a) bar.scrollLeft = a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2; }
+    ['hpager', 'cpager'].forEach(function (id) { var p = document.getElementById(id); if (p) setupPager(p, r); });
     onScroll();
     if (r.name === 'agenda' && r.q.d && r.q.go === '1') scrollAgendaTo(r.q.d);
+  }
+
+  /* La pastilla sigue al carrusel mientras se desliza (como en la app real) */
+  function setupPager(pager, r) {
+    var tabsEl = document.getElementById(pager.id + '-tabs');
+    var ind = tabsEl.querySelector('.tab-ind');
+    var tabs = tabsEl.querySelectorAll('.tab2');
+    var param = pager.id === 'hpager' ? 'dia' : 'ev';
+    var values = pager.id === 'hpager' ? DKEYS : Object.keys(S.calificaciones);
+    var last = -1, settleT;
+    function paint() {
+      var w = pager.clientWidth || 1, f = Math.max(0, Math.min(tabs.length - 1, pager.scrollLeft / w));
+      var i0 = Math.floor(f), i1 = Math.min(i0 + 1, tabs.length - 1), t = f - i0;
+      var a = tabs[i0], b = tabs[i1];
+      var left = a.offsetLeft + (b.offsetLeft - a.offsetLeft) * t, width = a.offsetWidth + (b.offsetWidth - a.offsetWidth) * t;
+      ind.style.transform = 'translateX(' + left + 'px)';
+      ind.style.width = width + 'px';
+      ind.style.opacity = String(1 - 0.55 * Math.sin(Math.PI * t));
+      var cur = Math.round(f);
+      if (cur !== last) { Array.prototype.forEach.call(tabs, function (tb, k) { tb.classList.toggle('on', k === cur); }); last = cur; }
+      tabsEl.scrollLeft = left + width / 2 - tabsEl.clientWidth / 2;
+      clearTimeout(settleT);
+      settleT = setTimeout(function () {
+        var q = {}; q[param] = values[cur];
+        try { history.replaceState(history.state, '', '#/' + r.name + qs(q)); } catch (e) {}
+      }, 150);
+    }
+    var start = +pager.getAttribute('data-active') || 0;
+    pager.style.scrollBehavior = 'auto';
+    pager.scrollLeft = start * pager.clientWidth;
+    pager.style.scrollBehavior = '';
+    paint();
+    pager.addEventListener('scroll', function () { requestAnimationFrame(paint); }, { passive: true });
+    window.onresize = function () { pager.scrollLeft = last * pager.clientWidth; paint(); };
   }
   function scrollAgendaTo(d) {
     var heads = document.querySelectorAll('.ag-day');
@@ -573,9 +628,23 @@
       }
     }
   }
+  /* Alumnado: al bajar, la tarjeta sube, se encoge y se queda fija arriba */
   function onScroll() {
-    var mini = $('#mini'), card = $('#scard');
-    if (mini && card) mini.classList.toggle('show', card.getBoundingClientRect().bottom < 20);
+    var wrap = $('#swrap'), card = $('#scard');
+    if (!wrap || !card) return;
+    var TOP = 10, FULL = 103, MIN = 42;
+    var rect = wrap.getBoundingClientRect();
+    var d = TOP - rect.top;
+    if (d <= 0) {
+      card.classList.remove('fixed'); card.style.cssText = '';
+      return;
+    }
+    var h = Math.max(MIN, FULL - d), p = Math.min(1, d / (FULL - MIN));
+    card.classList.add('fixed');
+    card.style.top = TOP + 'px'; card.style.left = rect.left + 'px'; card.style.width = rect.width + 'px'; card.style.right = 'auto';
+    card.style.height = h + 'px';
+    card.style.setProperty('--ph', (70 - 38 * p) + 'px');
+    card.style.setProperty('--op', String(Math.max(0, 1 - p * 2.2)));
   }
   window.addEventListener('scroll', onScroll, { passive: true });
 
@@ -607,16 +676,17 @@
     else go(PADRE[parseHash().name] || 'inicio', true);
   };
   A['close-sheet'] = function () { closeSheet(); };
+  A.tab = function (el) {
+    var pager = document.getElementById(el.getAttribute('data-pager'));
+    if (pager) pager.scrollTo({ left: +el.getAttribute('data-i') * pager.clientWidth, behavior: 'smooth' });
+  };
   A.toggle = function (el) {
     var t = document.getElementById(el.getAttribute('data-target'));
     var open = !t.classList.contains('open');
     t.classList.toggle('open', open); el.setAttribute('aria-expanded', open ? 'true' : 'false');
   };
   A.pin = function (el) { pinKey(el.getAttribute('data-k')); };
-  A.huella = function () {
-    var i = 0; pinBuf = '';
-    var iv = setInterval(function () { pinBuf += '•'; updatePinDots(); if (++i === 4) { clearInterval(iv); setTimeout(function () { pinBuf = ''; toast('Huella reconocida'); unlock(); }, 200); } }, 90);
-  };
+  A.huella = function () { toast('Lector de huella no disponible en esta versión'); };
   A.logout = function () { setUnlocked(false); go('inicio', true); render(); };
   A.reset = function () {
     openSheet('Restablecer datos', '<p class="muted">Se borrarán los cambios hechos en la demo (faltas justificadas, mensajes enviados, firmas...) y se volverá a los datos iniciales.</p><div class="btns"><button class="btn sec" data-action="close-sheet">Cancelar</button><button class="btn" data-action="reset-ok">Restablecer</button></div>');
@@ -755,6 +825,18 @@
     if (el && A[el.getAttribute('data-action')]) { e.preventDefault(); A[el.getAttribute('data-action')](el, e); return; }
     var a = e.target.closest('a[data-replace]');
     if (a) { e.preventDefault(); replaceHash(a.getAttribute('href')); }
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var btn = e.target.closest('.keypad button');
+    if (!btn) return;
+    var r = btn.getBoundingClientRect();
+    var rp = document.createElement('span');
+    rp.className = 'ripple';
+    rp.style.setProperty('--dx', (e.clientX - (r.left + r.width / 2)) + 'px');
+    rp.style.setProperty('--dy', (e.clientY - (r.top + r.height / 2)) + 'px');
+    btn.appendChild(rp);
+    function end() { rp.classList.add('out'); setTimeout(function () { rp.remove(); }, 650); document.removeEventListener('pointerup', end); document.removeEventListener('pointercancel', end); }
+    document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
   });
   document.addEventListener('submit', function (e) {
     var f = e.target.closest('form[data-form]');

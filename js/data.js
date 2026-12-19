@@ -5,7 +5,7 @@
    los datos guardados de la versión anterior.
    ========================================================================= */
 
-const DATA_VERSION = 11;
+const DATA_VERSION = 12;
 
 const DEMO = {
   usuario: {
@@ -73,8 +73,13 @@ const DEMO = {
     'Evaluación inicial': null,
     '1ª Evaluación': { OPT: 6, DWEC: 5, DWES: 6, DAW: 7, DIW: 6, IPE: 8, ING: 7, PRO: 8 },
     '2ª Evaluación': null,
-    'Evaluación final': null
+    'Final 1ºFP': null,
+    'Final 2ºFP': null,
+    'Final Excepcional 1ª Convocatoria': null,
+    'Final Excepcional 2ª Convocatoria': null
   },
+  /* Pestaña que se abre al entrar en Calificaciones (en la app real, la evaluación en curso) */
+  evaluacionActual: '2ª Evaluación',
 
   /* tramo = posición en "tramos" (0 = 1ª hora). La materia sale del horario. */
   faltas: [
